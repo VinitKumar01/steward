@@ -3,8 +3,11 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	lipgloss "github.com/charmbracelet/lipgloss"
+	figure "github.com/common-nighthawk/go-figure"
 )
 
 type model struct {
@@ -15,7 +18,7 @@ type model struct {
 
 func initialModel() model {
 	return model{
-		choices:  []string{"Buy carrots", "Buy celery", "Buy kohlrabi"},
+		choices:  []string{"CLI", "Telegram"},
 		selected: -1,
 	}
 }
@@ -56,7 +59,24 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) View() tea.View {
-	s := "What should we buy at the market?\n\n"
+	fig := figure.NewFigure("STEWARD", "block", true)
+	text := fig.String()
+
+	// Replace every non-space, non-newline character with a solid block
+	var sb strings.Builder
+	for _, r := range text {
+		if r == '\n' || r == ' ' {
+			sb.WriteRune(r)
+		} else {
+			sb.WriteRune('█')
+		}
+	}
+	filled := sb.String()
+
+	style := lipgloss.NewStyle().
+		Foreground(lipgloss.Color("#e6e6e6"))
+
+	s := fmt.Sprintf("%s\nSelect your mode:\n", style.Render(filled))
 
 	for i, choice := range m.choices {
 
@@ -67,7 +87,9 @@ func (m model) View() tea.View {
 
 		checked := " "
 		if m.selected == i {
-			checked = "x"
+			selectedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#0fbc5f"))
+			checked = selectedStyle.Render("x")
+			choice = selectedStyle.Render(choice)
 		}
 
 		s += fmt.Sprintf("%s [%s] %s\n", cursor, checked, choice)
@@ -81,7 +103,7 @@ func (m model) View() tea.View {
 func main() {
 	p := tea.NewProgram(initialModel())
 	if _, err := p.Run(); err != nil {
-		fmt.Printf("Alas, there's been an error: %v", err)
+		fmt.Printf("There's been an error: %v", err)
 		os.Exit(1)
 	}
 }
